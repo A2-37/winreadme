@@ -64,6 +64,29 @@ def test_windows_version_in_another_section_does_not_count():
     assert count(f"## Install\n\n{EXPORT}\n{other}") == 1
 
 
+def test_windows_note_for_another_command_does_not_hide_and_operator():
+    text = """## Setup
+
+```bash
+nvm install && nvm use
+```
+
+```bash
+cp .env.example .env
+# Windows: copy .env.example .env
+```
+
+On Windows:
+
+```powershell
+git config core.symlinks true
+```
+"""
+    found = check_text(text)
+    assert [finding.rule_id for finding in found] == ["and-operator"]
+    assert found[0].found == "nvm install && nvm use"
+
+
 def test_comments_inside_a_block():
     assert findings("export KEY=abc  # on Windows: set KEY=abc") == []
     assert findings("export KEY=abc  # Linux only") == []
