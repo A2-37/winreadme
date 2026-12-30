@@ -41,6 +41,13 @@ winreadme docs
 With no file or folder, it checks the current folder. If your terminal can't find
 `winreadme`, use `python -m winreadme` instead.
 
+Skip a file or a folder with `--exclude`. Use the option more than once to skip
+several paths. `docs/old` and `docs\old` both name the same folder.
+
+```shell
+winreadme . --exclude CHANGELOG.md --exclude docs/old
+```
+
 The exit code is `0` when everything is fine, `1` when it found problems, and `2`
 when it couldn't find a file. That lets automated checks pass or fail on it.
 

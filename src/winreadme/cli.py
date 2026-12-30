@@ -16,19 +16,34 @@ MARKDOWN_SUFFIXES = {".md", ".markdown"}
 SKIPPED_FOLDERS = {"node_modules", "venv", "env", "vendor", "dist", "build", "site-packages"}
 
 
-def find_documents(path: Path) -> List[Path]:
+def _excluded(path: Path, excludes: List[Path]) -> bool:
+    """True when path is one of the excluded files or sits inside an excluded folder."""
+    resolved = path.resolve()
+    for exclude in excludes:
+        if resolved == exclude or exclude in resolved.parents:
+            return True
+    return False
+
+
+def find_documents(path: Path, excludes: Optional[List[str]] = None) -> List[Path]:
     """Return the file itself, or every Markdown file in a folder."""
+    skipped = [Path(name.replace("\\", "/")).resolve() for name in excludes or []]
     if path.is_file():
-        return [path]
+        return [] if _excluded(path, skipped) else [path]
     documents = []
     for folder, subfolders, files in os.walk(path):
         subfolders[:] = sorted(
-            name for name in subfolders if name not in SKIPPED_FOLDERS and not name.startswith(".")
+            name
+            for name in subfolders
+            if name not in SKIPPED_FOLDERS
+            and not name.startswith(".")
+            and not _excluded(Path(folder, name), skipped)
         )
         documents += [
             Path(folder, name)
             for name in sorted(files)
             if Path(name).suffix.lower() in MARKDOWN_SUFFIXES
+            and not _excluded(Path(folder, name), skipped)
         ]
     return documents
 
@@ -59,6 +74,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument(
         "--format", choices=["text", "json"], default="text", help="report format (default: text)"
     )
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="skip a file or folder; repeat the option to skip more than one",
+    )
     parser.add_argument("--list-rules", action="store_true", help="show every rule and exit")
     parser.add_argument("--version", action="version", version=f"winreadme {__version__}")
     options = parser.parse_args(argv)
@@ -78,7 +100,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         if not path.exists():
             print(f"winreadme: can't find {name}", file=sys.stderr)
             return 2
-        documents += find_documents(path)
+        documents += find_documents(path, options.exclude)
     if not documents:
         print("winreadme: no Markdown files found", file=sys.stderr)
         return 2
