@@ -75,6 +75,22 @@ jobs:
       - run: winreadme .
 ```
 
+### Run it before each commit
+
+[pre-commit](https://pre-commit.com) can run the check on Markdown files. Add this
+to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/roggzy/winreadme
+    rev: main
+    hooks:
+      - id: winreadme
+```
+
+Then run `pre-commit install`. After that, each commit checks the Markdown files
+that changed.
+
 ## What it finds
 
 | Rule | Example | Use in PowerShell |
