@@ -44,6 +44,16 @@ With no file or folder, it checks the current folder. If your terminal can't fin
 The exit code is `0` when everything is fine, `1` when it found problems, and `2`
 when it couldn't find a file. That lets automated checks pass or fail on it.
 
+### Read the results in a script
+
+```shell
+winreadme --format json README.md
+```
+
+This prints a JSON array with one object per problem and no summary. Each object
+has `path`, `line`, `rule_id`, `message`, `found`, `suggestion` and `note`.
+If there are no problems, the output is `[]`. The exit codes stay the same.
+
 ### Run it on every pull request
 
 Save this as `.github/workflows/winreadme.yml`:
