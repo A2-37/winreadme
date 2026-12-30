@@ -1,0 +1,49 @@
+"""Finding code blocks in Markdown."""
+
+import pytest
+from winreadme.markdown import parse_blocks
+
+
+@pytest.mark.parametrize(
+    "info, language",
+    [
+        ("bash", "bash"),
+        ("Bash", "bash"),
+        ('bash title="x"', "bash"),
+        ("{.bash}", "bash"),
+        ("shell-session", "shell-session"),
+        ("", ""),
+    ],
+)
+def test_reads_the_language(info, language):
+    assert parse_blocks(f"```{info}\nls\n```")[0].language == language
+
+
+def test_tilde_and_longer_fences():
+    (block,) = parse_blocks("~~~~bash\n~~~\nls\n~~~~")
+    assert block.lines == [(2, "~~~"), (3, "ls")]
+
+
+def test_block_inside_a_list():
+    (block,) = parse_blocks("1. Install:\n\n   ```bash\n   ls\n   ```\n")
+    assert block.lines == [(4, "   ls")]
+    assert block.lead_in == "1. Install:"
+
+
+def test_one_line_code_is_not_a_block():
+    assert parse_blocks("```ls```\ntext\n") == []
+
+
+def test_headings_nest():
+    (block,) = parse_blocks("# App\n## Install\n### Old\n### New\n```bash\nls\n```")
+    assert [title for _, title in block.headings] == ["App", "Install", "New"]
+
+
+def test_a_comment_in_a_block_is_not_a_heading():
+    first, second = parse_blocks("```bash\n# Linux\n```\n```bash\nls\n```")
+    assert second.headings == ()
+
+
+def test_text_around_a_block():
+    (block,) = parse_blocks("Run this:\n\n```bash\nls\n```\n\nThen that.\nMore.\n")
+    assert (block.lead_in, block.follow_up) == ("Run this:", "Then that.")
