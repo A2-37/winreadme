@@ -45,6 +45,8 @@ def run(command, folder):
 @pytest.mark.parametrize(
     "rule_id, command, proof, expected",
     [
+        ("dev-null", "echo hello > /dev/null", "echo done", "done"),
+        ("dev-null", "echo hello 2>/dev/null", "", "hello"),
         ("export", "export KEY=abc", "$env:KEY", "abc"),
         ("export", 'export PATH="$PATH:/extra"', "$env:PATH.EndsWith(';/extra')", "True"),
         ("export", 'export URL="$KEY:80"', "$env:URL", ":80"),
