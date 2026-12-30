@@ -85,6 +85,7 @@ jobs:
 | `dev-null` | `npm test 2>/dev/null` | `npm test 2>$null` |
 | `export` | `export KEY=abc` | `$env:KEY = "abc"` |
 | `inline-variable` | `PORT=3000 npm start` | `$env:PORT = "3000"`, then `npm start` |
+| `input-redirect` | `mysql app < schema.sql` | `Get-Content schema.sql \| mysql app` |
 | `line-continuation` | A line ending in `\` | One long line |
 | `mkdir-several` | `mkdir -p logs data` | `mkdir logs, data` |
 | `rm-force` | `rm -rf dist` | `Remove-Item -Recurse -Force dist` |
