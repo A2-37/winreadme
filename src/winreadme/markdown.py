@@ -6,6 +6,7 @@ from typing import List, Optional, Tuple
 
 _FENCE = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?(`{3,}|~{3,})\s*(.*)$")
 _HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
+_SETEXT = re.compile(r"^ {0,3}(=+|-+)\s*$")
 _IGNORE = re.compile(r"<!--\s*winreadme:\s*ignore\b([\w\s,-]*?)\s*-->", re.IGNORECASE)
 
 
@@ -37,7 +38,7 @@ def _language(info: str) -> str:
 def parse_blocks(text: str) -> List[Block]:
     blocks: List[Block] = []
     headings: List[Tuple[int, int, str]] = []  # (level, line number, title)
-    prose: List[str] = []  # text lines since the last heading or block
+    prose: List[str] = []; last_prose_number = 0  # text lines since the last heading or block
     block: Optional[Block] = None  # the block being read
     fence = ""
     waiting: Optional[Block] = None  # a finished block still missing its follow_up
@@ -71,14 +72,15 @@ def parse_blocks(text: str) -> List[Block]:
             prose, waiting = [], None
             continue
 
-        heading = _HEADING.match(line)
-        if heading:
+        heading = _HEADING.match(line); setext = _SETEXT.match(line) if prose and last_prose_number == number - 1 else None
+        if setext: level = 1 if setext.group(1).startswith('=') else 2; headings = [h for h in headings if h[0] < level]; headings.append((level, number - 1, prose[-1])); prose, waiting = [], None       
+        elif heading:
             level = len(heading.group(1))
             headings = [h for h in headings if h[0] < level]
             headings.append((level, number, heading.group(2)))
             prose, waiting = [], None
         elif line.strip():
-            prose.append(line.strip())
+            prose.append(line.strip()); last_prose_number = number
             if waiting is not None:
                 waiting.follow_up = line.strip()
                 waiting = None
