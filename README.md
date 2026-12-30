@@ -44,6 +44,27 @@ With no file or folder, it checks the current folder. If your terminal can't fin
 The exit code is `0` when everything is fine, `1` when it found problems, and `2`
 when it couldn't find a file. That lets automated checks pass or fail on it.
 
+List every rule and its short explanation:
+
+```shell
+winreadme --list-rules
+```
+
+```text
+activate-venv       Python virtual environments are activated differently on Windows
+and-operator        "&&" doesn't work in Windows PowerShell 5.1
+chmod-execute       Windows has no "chmod" command
+export              "export" doesn't work in PowerShell
+inline-variable     PowerShell can't set a variable in front of a command
+line-continuation   PowerShell doesn't continue lines with "\"
+mkdir-several       PowerShell needs commas between several folders
+rm-force            PowerShell's "rm" doesn't understand "-rf" or "-f"
+sudo                "sudo" is missing or turned off on most Windows PCs
+touch               PowerShell has no "touch" command
+```
+
+These names are the ones to use in an ignore comment.
+
 ### Run it on every pull request
 
 Save this as `.github/workflows/winreadme.yml`:
@@ -92,7 +113,8 @@ problems are the same.
 - **Linux and macOS package managers**, such as `apt` and `brew`.
 - **Code that isn't a shell example**, and ordinary sentences.
 
-To hide a report, put a comment right before the code block. Readers won't see it:
+To hide a report, put a comment right before the code block. Readers won't see it.
+The names come from `winreadme --list-rules`:
 
 ```markdown
 <!-- winreadme: ignore -->
