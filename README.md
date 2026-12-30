@@ -72,6 +72,7 @@ jobs:
 | `activate-venv` | `source venv/bin/activate` | `venv\Scripts\Activate.ps1` |
 | `and-operator` | `npm install && npm start` | One command per line |
 | `chmod-execute` | `chmod +x run.sh` | Not needed |
+| `dev-null` | `npm test 2>/dev/null` | `npm test 2>$null` |
 | `export` | `export KEY=abc` | `$env:KEY = "abc"` |
 | `inline-variable` | `PORT=3000 npm start` | `$env:PORT = "3000"`, then `npm start` |
 | `line-continuation` | A line ending in `\` | One long line |
