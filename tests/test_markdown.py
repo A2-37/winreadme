@@ -47,3 +47,14 @@ def test_a_comment_in_a_block_is_not_a_heading():
 def test_text_around_a_block():
     (block,) = parse_blocks("Run this:\n\n```bash\nls\n```\n\nThen that.\nMore.\n")
     assert (block.lead_in, block.follow_up) == ("Run this:", "Then that.")
+
+def test_setext_headings_name_the_section():
+    (block,) = parse_blocks("Install\n=======\n\n```bash\nls\n```\n")
+    assert block.section == "Install"
+    (block,) = parse_blocks("Usage\n-----\n\n```bash\nls\n```\n")
+    assert block.section == "Usage"
+
+
+def test_thematic_break_is_not_a_heading():
+    (block,) = parse_blocks("Some prose.\n\n---\n\n```bash\nls\n```\n")
+    assert block.section == ""
