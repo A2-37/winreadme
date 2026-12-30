@@ -1,6 +1,9 @@
 """The command people run."""
 
+import codecs
 import json
+
+import pytest
 
 from winreadme.cli import main
 from winreadme.rules import load_rules
@@ -11,6 +14,25 @@ def write(folder, name, text):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return path
+
+@pytest.mark.parametrize(
+    "encoding, bom",
+    [
+        ("utf-8", b""),
+        ("utf-8", codecs.BOM_UTF8),
+        ("utf-16-le", codecs.BOM_UTF16_LE),
+        ("utf-16-be", codecs.BOM_UTF16_BE),
+    ],
+)
+def test_markdown_encodings(tmp_path, capsys, encoding, bom):
+    path = tmp_path / "README.md"
+    text = "```bash\r\ntouch a.txt\r\n```\r\n"
+    path.write_bytes(bom + text.encode(encoding))
+
+    assert main([str(path)]) == 1
+    output = capsys.readouterr().out
+    assert f"{path}:2  " in output
+    assert "[touch]" in output
 
 
 def test_reports_problems(tmp_path, capsys):
