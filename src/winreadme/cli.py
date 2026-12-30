@@ -1,8 +1,10 @@
 """The ``winreadme`` command."""
 
 import argparse
+import json
 import os
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from typing import List, Optional
 
@@ -54,6 +56,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         description="Find README commands that break in Windows PowerShell.",
     )
     parser.add_argument("paths", nargs="*", default=["."], help="Markdown files or folders")
+    parser.add_argument(
+        "--format", choices=["text", "json"], default="text", help="report format (default: text)"
+    )
     parser.add_argument("--list-rules", action="store_true", help="show every rule and exit")
     parser.add_argument("--version", action="version", version=f"winreadme {__version__}")
     options = parser.parse_args(argv)
@@ -82,6 +87,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     for document in documents:
         text = document.read_text(encoding="utf-8-sig", errors="replace")
         findings += check_text(text, str(document))
+
+    if options.format == "json":
+        print(json.dumps([asdict(finding) for finding in findings]))
+        return 1 if findings else 0
 
     for finding in findings:
         print(format_finding(finding) + "\n")

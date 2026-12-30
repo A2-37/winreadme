@@ -1,5 +1,7 @@
 """The command people run."""
 
+import json
+
 from winreadme.cli import main
 from winreadme.rules import load_rules
 
@@ -19,6 +21,37 @@ def test_reports_problems(tmp_path, capsys):
     assert "  Found: export KEY=abc\n" in output
     assert '  Try:   $env:KEY = "abc"\n' in output
     assert "Found 1 problem in 1 file." in output
+
+
+def test_json_report(tmp_path, capsys):
+    path = write(tmp_path, "指南.md", "```bash\ncd app && ls\n```\n")
+    assert main(["--format", "json", str(path)]) == 1
+    output = capsys.readouterr()
+    assert output.err == ""
+    assert json.loads(output.out) == [
+        {
+            "path": str(path),
+            "line": 2,
+            "rule_id": "and-operator",
+            "message": '"&&" doesn\'t work in Windows PowerShell 5.1',
+            "found": "cd app && ls",
+            "suggestion": "cd app\nls",
+            "note": "Run each command on its own line",
+        }
+    ]
+
+
+def test_json_clean_file(tmp_path, capsys):
+    path = write(tmp_path, "README.md", "```bash\nnpm start\n```\n")
+    assert main(["--format", "json", str(path)]) == 0
+    assert json.loads(capsys.readouterr().out) == []
+
+
+def test_json_missing_path(tmp_path, capsys):
+    assert main(["--format", "json", str(tmp_path / "missing.md")]) == 2
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert "can't find" in output.err
 
 
 def test_lines_up_longer_suggestions(tmp_path, capsys):
