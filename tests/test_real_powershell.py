@@ -4,6 +4,7 @@ Each case is a harmless command. The original must fail and our suggestion must
 work. These tests are skipped on macOS and Linux.
 """
 
+import os
 import shutil
 import subprocess
 
@@ -14,12 +15,26 @@ POWERSHELL = shutil.which("powershell.exe")
 pytestmark = pytest.mark.skipif(not POWERSHELL, reason="needs Windows PowerShell")
 
 
+def clean_environment():
+    """Use only what comes with Windows.
+
+    Git or other tools may have added a "touch" command, and PowerShell 7 passes
+    on settings that break the older PowerShell.
+    """
+    windows = os.environ["SYSTEMROOT"]
+    environment = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    environment["PATH"] = f"{windows}\\System32;{windows}"
+    return environment
+
+
 def run(command, folder):
     # Stop at the first error, so that a failure shows up in the exit code.
     script = f"$ErrorActionPreference = 'Stop'\n{command}"
     return subprocess.run(
-        [POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", script],
+        # PCs may block scripts by default. That setting is not what we test here.
+        [POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
         cwd=folder,
+        env=clean_environment(),
         capture_output=True,
         text=True,
         errors="replace",
@@ -53,9 +68,6 @@ def test_suggestion_works_where_the_original_fails(tmp_path, rule_id, command, p
     assert run(command, tmp_path).returncode != 0
 
     (suggestion,) = suggestions(rule_id, command)
-    if rule_id == "activate-venv":
-        # PCs may block scripts by default. That setting is not what we test here.
-        suggestion = f"Set-ExecutionPolicy -Scope Process Bypass -Force\n{suggestion}"
     result = run(f"{suggestion}\n{proof}", tmp_path)
     assert result.returncode == 0, result.stderr
     output = "\n".join(line.strip() for line in result.stdout.splitlines() if line.strip())
