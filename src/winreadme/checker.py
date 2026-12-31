@@ -50,7 +50,7 @@ def check_text(text: str, path: str = "README.md") -> List[Finding]:
         if _is_for_unix(block) or _has_windows_version(block, blocks):
             continue
         commands = read_commands(block)
-        if not _is_shell(block, commands):
+        if not _is_shell(block, commands) or _lists_settings(block, commands):
             continue
         for command in commands:
             if command.unix_only or _uses_unix_only_command(command):
@@ -108,6 +108,13 @@ def _is_shell(block: Block, commands: List[Command]) -> bool:
         return False
     starts_with_variable = len(words) > 1 and words[1] != "=" and read_assignment(words[0])
     return words[0] in COMMON_COMMANDS or bool(starts_with_variable)
+
+
+def _lists_settings(block: Block, commands: List[Command]) -> bool:
+    """Recognize the contents of a .env file, which nobody types into a terminal."""
+    if not all(read_assignment(word) for c in commands for word in split_words(c.text)):
+        return False
+    return len(commands) > 1 or ".env" in block.lead_in
 
 
 def _is_for_unix(block: Block) -> bool:
