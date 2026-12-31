@@ -110,6 +110,7 @@ that changed.
 | `activate-venv` | `source venv/bin/activate` | `venv\Scripts\Activate.ps1` |
 | `and-operator` | `npm install && npm start` | One command per line |
 | `backticks` | ``echo `whoami` `` | `echo $(whoami)` |
+| `basename-dirname` | `basename docs/guide.md` | `Split-Path -Leaf docs/guide.md` |
 | `chmod-execute` | `chmod +x run.sh` | Not needed |
 | `curl` | `curl -fsSL https://example.com/file` | `curl.exe -fsSL https://example.com/file` |
 | `dev-null` | `npm test 2>/dev/null` | `npm test 2>$null` |
