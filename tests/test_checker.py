@@ -21,6 +21,15 @@ def test_skips_other_languages(language):
     assert findings("export KEY=abc", language) == []
 
 
+@pytest.mark.parametrize("language", ["fish", "ksh"])
+def test_checks_blocks_for_less_common_shells(language):
+    assert [f.rule_id for f in findings("touch a.txt", language)] == ["touch"]
+
+
+def test_setting_a_variable_in_fish_is_not_reported():
+    assert findings("set -x KEY abc\nset -gx PATH ~/bin $PATH", "fish") == []
+
+
 def test_skips_unlabelled_block_that_is_not_shell():
     assert count("```\nif (a && b) { run(); }\n```\n") == 0
     assert count("```\nname = 1 && 2\n```\n") == 0
@@ -124,6 +133,20 @@ def test_suggestions_include_fixes_from_other_rules():
         suggestion("PORT=1 npm start \\\n  --open", "line-continuation")
         == '$env:PORT = "1"\nnpm start --open'
     )
+
+
+def test_a_step_without_a_replacement_is_kept_and_explained():
+    (result,) = [
+        f for f in findings("npm install && sudo -u app npm start") if f.rule_id == "and-operator"
+    ]
+    assert result.suggestion == "npm install\nsudo -u app npm start"
+    assert result.note.splitlines()[-1] == 'Change "sudo -u app npm start" too, see sudo'
+
+    (result,) = [
+        f for f in findings("chmod +x run.sh && npm start") if f.rule_id == "and-operator"
+    ]
+    assert result.suggestion == "npm start"
+    assert "too, see" not in result.note
 
 
 def test_one_report_when_a_continued_command_is_split():

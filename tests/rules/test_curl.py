@@ -9,6 +9,11 @@ INSTALL_NOTE = "Windows has no sh, so this installer command will not run"
     [
         ("curl -fsSL https://example.com/file", "curl.exe -fsSL https://example.com/file"),
         ("curl -o out.txt https://example.com/file", "curl.exe -o out.txt https://example.com/file"),
+        ("curl -s -o /dev/null https://example.com", "curl.exe -s -o NUL https://example.com"),
+        (
+            "curl -s --output /dev/null https://example.com",
+            "curl.exe -s --output NUL https://example.com",
+        ),
     ],
 )
 def test_flags(command, expected):

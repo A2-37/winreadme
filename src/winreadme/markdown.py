@@ -2,17 +2,19 @@
 
 import re
 from dataclasses import dataclass, field
+from html import unescape
 from typing import List, Optional, Tuple
 
 _FENCE = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?(`{3,}|~{3,})\s*(.*)$")
 _HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
+_SETEXT = re.compile(r"^ {0,3}(=+|-+)\s*$")
 _IGNORE = re.compile(r"<!--\s*winreadme:\s*ignore\b([\w\s,-]*?)\s*-->", re.IGNORECASE)
 _QUOTE = re.compile(r"^ {0,3}> ?")
 
 
 @dataclass
 class Block:
-    """One fenced code block."""
+    """One fenced or HTML code block."""
 
     language: str
     # (line number in the document, text) for each line inside the block
@@ -46,10 +48,56 @@ def _unquote(line: str) -> Tuple[str, bool]:
         quoted = True
 
 
+_PRE = re.compile(r"^ {0,3}<pre(?:\s[^>]*)?>", re.I)
+_END_PRE = re.compile(r"</pre\s*>", re.I)
+_CODE = re.compile(r"^\s*<code(?:\s[^>]*)?>", re.I)
+_CLASS = re.compile(r"""\sclass\s*=\s*(["'])(.*?)\1""", re.I)
+
+
+def _html_language(tag: str) -> str:
+    classes = _CLASS.search(tag)
+    if classes:
+        for name in classes.group(2).lower().split():
+            if name.startswith("language-"):
+                return name.removeprefix("language-")
+    return ""
+
+
+def _read_pre(block: Block, lines: List[str], index: int, quoted: bool) -> int:
+    """Read a pre block starting at index and return the next Markdown line."""
+    first = index
+    while index < len(lines):
+        line = lines[index]
+        if quoted:
+            line, still_quoted = _unquote(line)
+            if not still_quoted:
+                break
+        if index == first:
+            opening = _PRE.match(line)
+            assert opening is not None
+            block.language = _html_language(opening.group())
+            line = line[opening.end():]
+        index += 1
+        end = _END_PRE.search(line)
+        if end:
+            line = line[:end.start()]
+        if not block.lines:
+            code = _CODE.match(line)
+            if code:
+                block.language = _html_language(code.group()) or block.language
+                line = line[code.end():]
+        line = re.sub(r"</code\s*>\s*$", "", line, flags=re.I)
+        if line.strip():
+            block.lines.append((index, unescape(line)))
+        if end:
+            break
+    return index
+
+
 def parse_blocks(text: str) -> List[Block]:
     blocks: List[Block] = []
     headings: List[Tuple[int, int, str]] = []  # (level, line number, title)
-    prose: List[str] = []  # text lines since the last heading or block
+    prose: List[str] = []; last_prose_number = 0  # text lines since the last heading or block
     block: Optional[Block] = None  # the block being read
     fence = ""
     quoted_block = False  # True when the open block started inside a quote
@@ -57,6 +105,11 @@ def parse_blocks(text: str) -> List[Block]:
 
     lines = text.splitlines()
     index = 0
+    if lines and lines[0].strip() == "---":
+        for closing in range(1, len(lines)):
+            if lines[closing].strip() in ("---", "..."):
+                index = closing + 1
+                break
     while index < len(lines):
         number = index + 1
         line = lines[index]
@@ -76,36 +129,43 @@ def parse_blocks(text: str) -> List[Block]:
                 block.lines.append((number, line))
             continue
 
-        line, _ = _unquote(line)
+        line, quoted = _unquote(line)
         opening = _FENCE.match(line)
         # Text such as ```code``` on one line is not the start of a block.
-        if opening and not (opening.group(1)[0] == "`" and "`" in opening.group(2)):
+        if opening and (opening.group(1)[0] == "`" and "`" in opening.group(2)):
+            opening = None
+        if opening or _PRE.match(line):
             ignored = None
             if prose:
                 directive = _IGNORE.search(prose[-1])
                 if directive:
                     ignored = frozenset(re.findall(r"[\w-]+", directive.group(1)))
                     prose.pop()
-            fence = opening.group(1)
-            quoted_block = _unquote(lines[index - 1])[1]
             block = Block(
-                language=_language(opening.group(2)),
+                language=_language(opening.group(2)) if opening else "",
                 headings=tuple((at, title) for _, at, title in headings),
                 lead_in=prose[-1] if prose else "",
                 ignored=ignored,
             )
             blocks.append(block)
             prose, waiting = [], None
+            if opening:
+                fence = opening.group(1)
+                quoted_block = quoted
+            else:
+                index = _read_pre(block, lines, index - 1, quoted)
+                waiting, block = block, None
             continue
 
-        heading = _HEADING.match(line)
-        if heading:
+        heading = _HEADING.match(line); setext = _SETEXT.match(line) if prose and last_prose_number == number - 1 else None
+        if setext: level = 1 if setext.group(1).startswith('=') else 2; headings = [h for h in headings if h[0] < level]; headings.append((level, number - 1, prose[-1])); prose, waiting = [], None       
+        elif heading:
             level = len(heading.group(1))
             headings = [h for h in headings if h[0] < level]
             headings.append((level, number, heading.group(2)))
             prose, waiting = [], None
         elif line.strip():
-            prose.append(line.strip())
+            prose.append(line.strip()); last_prose_number = number
             if waiting is not None:
                 waiting.follow_up = line.strip()
                 waiting = None
