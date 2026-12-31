@@ -104,6 +104,28 @@ def test_searches_folders_but_not_dependencies(tmp_path, capsys):
     assert "Found 1 problem in 1 file." in capsys.readouterr().out
 
 
+def test_exclude_skips_files_and_folders(tmp_path, capsys, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    write(tmp_path, "README.md", "```bash\nnpm start\n```\n")
+    write(tmp_path, "CHANGELOG.md", "```bash\ntouch a\n```\n")
+    write(tmp_path, "docs/old/guide.md", "```bash\ntouch b\n```\n")
+    write(tmp_path, "docs/new.md", "```bash\ntouch c\n```\n")
+    assert main([".", "--exclude", "CHANGELOG.md", "--exclude", "docs/old"]) == 1
+    output = capsys.readouterr().out
+    assert "docs/new.md" in output or "docs\\new.md" in output
+    assert "CHANGELOG.md" not in output
+    assert "guide.md" not in output
+    assert "Found 1 problem in 2 files." in output
+
+
+def test_exclude_accepts_windows_separators(tmp_path, capsys, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    write(tmp_path, "README.md", "```bash\nnpm start\n```\n")
+    write(tmp_path, "docs/old/guide.md", "```bash\ntouch b\n```\n")
+    assert main([".", "--exclude", "docs\\old"]) == 0
+    assert "No Windows problems found in 1 file." in capsys.readouterr().out
+
+
 def test_missing_path(tmp_path, capsys):
     assert main([str(tmp_path / "nope.md")]) == 2
     assert "can't find" in capsys.readouterr().err
