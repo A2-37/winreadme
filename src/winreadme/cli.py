@@ -1,6 +1,7 @@
 """The ``winreadme`` command."""
 
 import argparse
+import codecs
 import json
 import os
 import sys
@@ -85,7 +86,11 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     findings: List[Finding] = []
     for document in documents:
-        text = document.read_text(encoding="utf-8-sig", errors="replace")
+        data = document.read_bytes()
+        if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+            text = data.decode("utf-16", errors="replace")
+        else:
+            text = data.decode("utf-8-sig", errors="replace")
         findings += check_text(text, str(document))
 
     if options.format == "json":
