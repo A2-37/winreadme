@@ -7,7 +7,7 @@ from typing import Iterator, List, Tuple
 from .labels import is_unix_only
 from .markdown import Block
 
-_PROMPT = re.compile(r"^\s*(?:\([\w.-]+\)\s*)?[$%]\s+")
+_PROMPT = re.compile(r"^\s*(?:\([\w.-]+\)\s*)?(?:[\w.-]+@[\w.-]+:[^\s$%]+)?[$%]\s+")
 _HEREDOC = re.compile(r"(?<!<)<<-?\s*(['\"]?)(\w+)\1")
 _OPERATOR = re.compile(r"&&|\|\||;|\|")
 
