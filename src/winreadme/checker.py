@@ -113,19 +113,30 @@ def _is_for_windows(block: Block) -> bool:
     return bool(block.headings) and is_windows_only(block.headings[-1][1])
 
 
+def _same_section(block: Block, other: Block) -> bool:
+    depth = len(block.headings)
+    return other.headings[:depth] == block.headings
+
+
 def _has_windows_version(block: Block, blocks: List[Block]) -> bool:
-    """Look for Windows instructions in the block, right after it, or in its section."""
+    """Look for Windows instructions that belong to this block.
+
+    A comment inside the block, or a following sentence with a Windows command,
+    replaces this block. A Windows block counts only when it is the block right
+    before or after this one, in the same section. A Windows note in some other
+    block belongs to that other block.
+    """
     if mentions_windows(block.follow_up) and "`" in block.follow_up:
         return True
     if any(mentions_windows(split_comment(line)[1]) for _, line in block.lines):
         return True
-    depth = len(block.headings)
-    return any(
-        other is not block
-        and other.headings[:depth] == block.headings
-        and _is_for_windows(other)
-        for other in blocks
-    )
+    index = blocks.index(block)
+    neighbors = []
+    if index > 0:
+        neighbors.append(blocks[index - 1])
+    if index + 1 < len(blocks):
+        neighbors.append(blocks[index + 1])
+    return any(_same_section(block, other) and _is_for_windows(other) for other in neighbors)
 
 
 def _uses_unix_only_command(command: Command) -> bool:
