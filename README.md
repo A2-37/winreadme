@@ -113,6 +113,7 @@ that changed.
 | `mkdir-braces` | `mkdir -p src/{api,web}` | `mkdir src/api, src/web` |
 | `mkdir-several` | `mkdir -p logs data` | `mkdir logs, data` |
 | `open` | `open http://localhost:3000` | `Start-Process http://localhost:3000` |
+| `realpath` | `realpath notes.txt` | `(Resolve-Path notes.txt).Path` |
 | `rm-force` | `rm -rf dist` | `Remove-Item -Recurse -Force dist` |
 | `sudo` | `sudo npm install -g app` | PowerShell opened as administrator |
 | `touch` | `touch .env` | `New-Item -ItemType File .env` |
