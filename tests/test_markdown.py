@@ -48,6 +48,21 @@ def test_text_around_a_block():
     (block,) = parse_blocks("Run this:\n\n```bash\nls\n```\n\nThen that.\nMore.\n")
     assert (block.lead_in, block.follow_up) == ("Run this:", "Then that.")
 
+def test_setext_headings_name_the_section():
+    (block,) = parse_blocks("Install\n=======\n\n```bash\nls\n```\n")
+    assert [title for _, title in block.headings] == ["Install"]
+    (block,) = parse_blocks("Usage\n-----\n\n```bash\nls\n```\n")
+    assert [title for _, title in block.headings] == ["Usage"]
+
+
+def test_yaml_frontmatter_is_skipped():
+    (block,) = parse_blocks("---\ntitle: Example\n---\n\n```bash\nls\n```\n")
+    assert block.headings == ()
+
+
+def test_thematic_break_is_not_a_heading():
+    (block,) = parse_blocks("Some prose.\n\n---\n\n```bash\nls\n```\n")
+    assert block.headings == ()
 
 def test_block_inside_a_quote():
     (block,) = parse_blocks("> **Note**\n> ```bash\n> touch a.txt\n> ```\n")
