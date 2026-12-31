@@ -29,11 +29,19 @@ def test_flags(command, expected):
         "echo $Name",
         "echo $1",
         "echo ${NAME:-x}",
+        "for FILE in a b; do cat $FILE; done",
+        "for FILE in a b; do\n  cat $FILE\ndone",
+        "cat a.txt | while read -r LINE; do echo $LINE; done",
         "npm start",
     ],
 )
 def test_leaves_alone(command):
     assert suggestions("no-env-prefix", command) == []
+
+
+def test_flags_other_names_in_a_loop():
+    command = "for FILE in a b; do node $FILE $MODE; done"
+    assert suggestions("no-env-prefix", command) == ["do node $FILE $env:MODE"]
 
 
 def test_other_rules_cover_setting_a_variable():
