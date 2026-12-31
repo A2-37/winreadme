@@ -3,6 +3,7 @@
 from ..powershell import escape_json
 from ..shell import split_words
 from . import Match, Rule
+from .dev_null import fix_curl_output
 
 INSTALL_NOTE = "Windows has no sh, so this installer command will not run"
 SHELLS = {"sh", "bash"}
@@ -27,7 +28,8 @@ def check(command):
         if installer:
             yield Match(segment, note=INSTALL_NOTE)
         elif has_options:
-            yield Match(segment, "curl.exe" + escape_json(segment[len("curl") :]))
+            fixed = fix_curl_output(segment)
+            yield Match(segment, "curl.exe" + escape_json(fixed[len("curl") :]))
 
 
 RULE = Rule("curl", 'In Windows PowerShell, "curl" is not the real curl command', check)
