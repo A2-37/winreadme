@@ -10,7 +10,7 @@ from .rules import Match, Rule, load_rules
 from .shell import Command, read_commands, split_comment, split_words
 
 SHELL_LANGUAGES = {
-    "bash", "sh", "shell", "zsh", "console", "terminal",
+    "bash", "sh", "shell", "zsh", "fish", "ksh", "console", "terminal",
     "shell-session", "shellsession", "sh-session", "bash-session",
 }  # fmt: skip
 WINDOWS_LANGUAGES = {"powershell", "ps", "ps1", "pwsh", "posh", "bat", "batch", "cmd", "dos"}
