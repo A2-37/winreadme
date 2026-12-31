@@ -50,6 +50,7 @@ def run(command, folder):
         ("export", "export KEY=abc", "$env:KEY", "abc"),
         ("export", 'export PATH="$PATH:/extra"', "$env:PATH.EndsWith(';/extra')", "True"),
         ("export", 'export URL="$KEY:80"', "$env:URL", ":80"),
+        ("set-variable", "KEY=abc", "$env:KEY", "abc"),
         ("inline-variable", "KEY=abc cmd /c echo hello", "$env:KEY", "hello\nabc"),
         ("and-operator", "echo one && echo two", "", "one\ntwo"),
         ("rm-force", "rm -rf old1 old2", "Test-Path old1, old2", "False\nFalse"),

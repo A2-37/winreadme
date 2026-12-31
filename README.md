@@ -114,6 +114,7 @@ that changed.
 | `mkdir-several` | `mkdir -p logs data` | `mkdir logs, data` |
 | `open` | `open http://localhost:3000` | `Start-Process http://localhost:3000` |
 | `rm-force` | `rm -rf dist` | `Remove-Item -Recurse -Force dist` |
+| `set-variable` | `VERSION=1.2.3` | `$env:VERSION = "1.2.3"` |
 | `sudo` | `sudo npm install -g app` | PowerShell opened as administrator |
 | `touch` | `touch .env` | `New-Item -ItemType File .env` |
 | `trailing-ampersand` | `npm start &` | Open a second window |
