@@ -19,6 +19,8 @@ def test_flags(command, expected):
     [
         'if [ "$A" = "b" ]; then echo yes; fi',
         "if [ -f a.txt ]; then echo a; else echo b; fi",
+        "if [ ! -f .env ]; then touch .env; fi",
+        "if [ -d dist ]; then rm -rf dist; fi",
         "if [ -f a.txt ]; then\n  echo a\nfi",
     ],
 )
