@@ -41,6 +41,29 @@ def _quote(name: str, value: str) -> str:
     return f'"{converted}"'
 
 
+# Commands that run inside PowerShell, so nothing happens to their text on the way
+OWN_COMMANDS = {
+    "cat", "cd", "cp", "dir", "echo", "ls", "mkdir", "mv", "rm", "rmdir", "set", "sort", "tee",
+    "printf", "write-host", "write-output", "set-content", "add-content", "new-item",
+}  # fmt: skip
+_JSON = re.compile(r"""'\s*[\[{][^']*"[^']*'""")
+
+
+def escape_json(text: str) -> str:
+    """Write '{"a":1}' as '{\\"a\\":1}', which Windows PowerShell 5.1 passes on correctly."""
+
+    def escape(match: "re.Match[str]") -> str:
+        json = match.group()
+        before = text[: match.start()]
+        # Leave it alone inside double quotes, or when somebody escaped it already.
+        if before.count('"') % 2 or re.search(r"""[\[{]\s*\\\"""", json):
+            return json
+        # A backslash in front of a quote has to be doubled as well.
+        return re.sub(r'(\\*)"', lambda quote: quote.group(1) * 2 + '\\"', json)
+
+    return _JSON.sub(escape, text)
+
+
 def as_list(items: List[str]) -> str:
     """PowerShell separates several items with commas."""
     return ", ".join(items)

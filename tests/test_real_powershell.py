@@ -33,6 +33,7 @@ def run(command, folder):
     return subprocess.run(
         # PCs may block scripts by default. That setting is not what we test here.
         [POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
+        check=False,  # The original command is expected to fail.
         cwd=folder,
         env=clean_environment(),
         capture_output=True,
@@ -45,15 +46,25 @@ def run(command, folder):
 @pytest.mark.parametrize(
     "rule_id, command, proof, expected",
     [
+        ("dev-null", "echo hello > /dev/null", "echo done", "done"),
+        ("dev-null", "echo hello 2>/dev/null", "", "hello"),
         ("export", "export KEY=abc", "$env:KEY", "abc"),
         ("export", 'export PATH="$PATH:/extra"', "$env:PATH.EndsWith(';/extra')", "True"),
         ("export", 'export URL="$KEY:80"', "$env:URL", ":80"),
+        ("set-variable", "KEY=abc", "$env:KEY", "abc"),
         ("inline-variable", "KEY=abc cmd /c echo hello", "$env:KEY", "hello\nabc"),
         ("and-operator", "echo one && echo two", "", "one\ntwo"),
         ("rm-force", "rm -rf old1 old2", "Test-Path old1, old2", "False\nFalse"),
         ("rm-force", "rm -f old.txt", "Test-Path old.txt", "False"),
         ("mkdir-several", "mkdir -p new1 new2/sub", "Test-Path new1, new2/sub", "True\nTrue"),
+        ("mkdir-braces", "mkdir -p src/{api,web}", "Test-Path src/api, src/web", "True\nTrue"),
         ("touch", "touch a.txt b.txt", "Test-Path a.txt, b.txt -PathType Leaf", "True\nTrue"),
+        ("basename-dirname", "basename docs/guide.md", "", "guide.md"),
+        ("basename-dirname", "dirname docs/guide.md", "", "docs"),
+        ("realpath", "realpath old.txt", "", "old.txt"),
+        ("realpath", "readlink -f old.txt", "", "old.txt"),
+        ("input-redirect", "findstr hello < names.txt", "", "hello"),
+        ("activate-venv", 'source "my env/bin/activate"', "", "activated"),
         ("activate-venv", "source venv/bin/activate", "", "activated"),
     ],
 )
@@ -61,9 +72,11 @@ def test_suggestion_works_where_the_original_fails(tmp_path, rule_id, command, p
     (tmp_path / "old1").mkdir()
     (tmp_path / "old2").mkdir()
     (tmp_path / "old.txt").touch()
-    scripts = tmp_path / "venv" / "Scripts"
-    scripts.mkdir(parents=True)
-    (scripts / "Activate.ps1").write_text("'activated'\n")
+    (tmp_path / "names.txt").write_text("hello\n")
+    for folder in ("venv", "my env"):
+        scripts = tmp_path / folder / "Scripts"
+        scripts.mkdir(parents=True)
+        (scripts / "Activate.ps1").write_text("'activated'\n")
 
     assert run(command, tmp_path).returncode != 0
 
@@ -74,7 +87,7 @@ def test_suggestion_works_where_the_original_fails(tmp_path, rule_id, command, p
     assert output.endswith(expected)
 
 
-@pytest.mark.parametrize("command", ["chmod +x run.sh", "echo one \\\n  --two"])
+@pytest.mark.parametrize("command", ["chmod +x run.sh", "echo one \\\n  --two", "echo hello &"])
 def test_original_fails(tmp_path, command):
     assert run(command, tmp_path).returncode != 0
 
