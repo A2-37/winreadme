@@ -11,7 +11,8 @@ from .shell import Command, read_commands, split_comment, split_words
 
 SHELL_LANGUAGES = {
     "bash", "sh", "shell", "zsh", "fish", "ksh", "console", "terminal",
-    "shell-session", "shellsession", "sh-session", "bash-session",
+    "shell-session", "shellsession", "shell-script", "shellscript",
+    "sh-session", "bash-session",
 }  # fmt: skip
 WINDOWS_LANGUAGES = {"powershell", "ps", "ps1", "pwsh", "posh", "bat", "batch", "cmd", "dos"}
 

@@ -26,6 +26,16 @@ def test_checks_blocks_for_less_common_shells(language):
     assert [f.rule_id for f in findings("touch a.txt", language)] == ["touch"]
 
 
+@pytest.mark.parametrize("language", ["shell-script", "shellscript"])
+def test_checks_shell_script_blocks(language):
+    assert len(findings("export KEY=abc", language)) == 1
+
+
+@pytest.mark.parametrize("language", ["shell-script", "shellscript"])
+def test_skips_shebang_files(language):
+    assert findings("#!/bin/bash\nexport KEY=abc", language) == []
+
+
 def test_setting_a_variable_in_fish_is_not_reported():
     assert findings("set -x KEY abc\nset -gx PATH ~/bin $PATH", "fish") == []
 
