@@ -51,6 +51,7 @@ def run(command, folder):
         ("export", 'export PATH="$PATH:/extra"', "$env:PATH.EndsWith(';/extra')", "True"),
         ("export", 'export URL="$KEY:80"', "$env:URL", ":80"),
         ("inline-variable", "KEY=abc cmd /c echo hello", "$env:KEY", "hello\nabc"),
+        ("if-block", "if [ -f old.txt ]; then echo yes; fi", "", "yes"),
         ("and-operator", "echo one && echo two", "", "one\ntwo"),
         ("rm-force", "rm -rf old1 old2", "Test-Path old1, old2", "False\nFalse"),
         ("rm-force", "rm -f old.txt", "Test-Path old.txt", "False"),

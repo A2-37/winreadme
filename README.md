@@ -107,6 +107,7 @@ that changed.
 | `dev-null` | `npm test 2>/dev/null` | `npm test 2>$null` |
 | `export` | `export KEY=abc` | `$env:KEY = "abc"` |
 | `git-brace` | `git stash pop stash@{0}` | `git stash pop "stash@{0}"` |
+| `if-block` | `if [ -f .env ]; then npm start; fi` | `if (Test-Path .env) { npm start }` |
 | `inline-variable` | `PORT=3000 npm start` | `$env:PORT = "3000"`, then `npm start` |
 | `input-redirect` | `mysql app < schema.sql` | `Get-Content schema.sql \| mysql app` |
 | `line-continuation` | A line ending in `\` | One long line |
