@@ -56,7 +56,7 @@ If there are no problems, the output is `[]`. The exit codes stay the same.
 
 ### Run it on every pull request
 
-Save this as `.github/workflows/winreadme.yml`:
+Save this as `.github/workflows/winreadme.yml`. The action works on Ubuntu and Windows. `paths` is optional and defaults to the whole repository.
 
 ```yaml
 name: Windows docs
@@ -68,11 +68,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: roggzy/winreadme@main
         with:
-          python-version: "3.13"
-      - run: python -m pip install https://github.com/roggzy/winreadme/archive/refs/heads/main.zip
-      - run: winreadme .
+          paths: README.md docs
 ```
 
 ## What it finds
