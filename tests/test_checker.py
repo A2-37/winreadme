@@ -126,6 +126,20 @@ def test_suggestions_include_fixes_from_other_rules():
     )
 
 
+def test_a_step_without_a_replacement_is_kept_and_explained():
+    (result,) = [
+        f for f in findings("npm install && sudo -u app npm start") if f.rule_id == "and-operator"
+    ]
+    assert result.suggestion == "npm install\nsudo -u app npm start"
+    assert result.note.splitlines()[-1] == 'Change "sudo -u app npm start" too, see sudo'
+
+    (result,) = [
+        f for f in findings("chmod +x run.sh && npm start") if f.rule_id == "and-operator"
+    ]
+    assert result.suggestion == "npm start"
+    assert "too, see" not in result.note
+
+
 def test_one_report_when_a_continued_command_is_split():
     assert [f.rule_id for f in findings("npm ci && \\\n  npm start")] == ["and-operator"]
 
