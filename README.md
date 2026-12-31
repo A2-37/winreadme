@@ -48,6 +48,13 @@ several paths. `docs/old` and `docs\old` both name the same folder.
 winreadme . --exclude CHANGELOG.md --exclude docs/old
 ```
 
+Use `-` to check text that another command sends, such as a file you haven't saved
+yet. Reports then show `<stdin>` instead of a file name.
+
+```shell
+Get-Content README.md | winreadme -
+```
+
 The exit code is `0` when everything is fine, `1` when it found problems, and `2`
 when it couldn't find a file. That lets automated checks pass or fail on it.
 
