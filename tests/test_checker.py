@@ -21,6 +21,15 @@ def test_skips_other_languages(language):
     assert findings("export KEY=abc", language) == []
 
 
+@pytest.mark.parametrize("language", ["fish", "ksh"])
+def test_checks_blocks_for_less_common_shells(language):
+    assert [f.rule_id for f in findings("touch a.txt", language)] == ["touch"]
+
+
+def test_setting_a_variable_in_fish_is_not_reported():
+    assert findings("set -x KEY abc\nset -gx PATH ~/bin $PATH", "fish") == []
+
+
 def test_skips_unlabelled_block_that_is_not_shell():
     assert count("```\nif (a && b) { run(); }\n```\n") == 0
     assert count("```\nname = 1 && 2\n```\n") == 0
