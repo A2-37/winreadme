@@ -39,3 +39,11 @@ def test_other_options_get_only_a_note(command):
 )
 def test_leaves_alone(command):
     assert suggestions("realpath", command) == []
+
+
+def test_wildcard_gets_only_a_note():
+    assert suggestions("realpath", "realpath *.txt") == [""]
+    assert notes("realpath", "realpath *.txt") == [
+        "Resolve-Path treats * ? [ as wildcards and can match "
+        "several files, so there is no direct match for a pattern"
+    ]

@@ -29,6 +29,14 @@ def check(command):
             continue
         if any(arg.startswith("-") for arg in args):
             yield Match(segment, note=NOTE)
+        elif any(any(ch in arg for ch in "*?[") for arg in args):
+            # Resolve-Path treats these as wildcards and can match several
+            # files, so it is not the same as one plain path.
+            yield Match(
+                segment,
+                note="Resolve-Path treats * ? [ as wildcards and can match "
+                "several files, so there is no direct match for a pattern",
+            )
         else:
             yield Match(segment, f"(Resolve-Path {as_list(args)}).Path")
 
