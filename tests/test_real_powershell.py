@@ -57,6 +57,8 @@ def run(command, folder):
         ("mkdir-several", "mkdir -p new1 new2/sub", "Test-Path new1, new2/sub", "True\nTrue"),
         ("mkdir-braces", "mkdir -p src/{api,web}", "Test-Path src/api, src/web", "True\nTrue"),
         ("touch", "touch a.txt b.txt", "Test-Path a.txt, b.txt -PathType Leaf", "True\nTrue"),
+        ("realpath", "realpath old.txt", "", "old.txt"),
+        ("realpath", "readlink -f old.txt", "", "old.txt"),
         ("input-redirect", "findstr hello < names.txt", "", "hello"),
         ("activate-venv", "source venv/bin/activate", "", "activated"),
     ],
