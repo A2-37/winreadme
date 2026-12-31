@@ -7,6 +7,8 @@ from helpers import findings, notes, suggestions
     [
         ("for i in 1 2 3; do echo $i; done", "foreach ($i in 1, 2, 3) { echo $i }"),
         ("for f in a.md b.md; do cat $f; done", 'foreach ($f in "a.md", "b.md") { cat $f }'),
+        ("for i in 0 1 10 01 007; do echo $i; done", 'foreach ($i in 0, 1, 10, "01", "007") { echo $i }'),
+        ("for F in a b; do cat $F; done", 'foreach ($F in "a", "b") { cat $F }'),
     ],
 )
 def test_flags(command, expected):
@@ -19,6 +21,8 @@ def test_flags(command, expected):
         ("for f in *.md; do cat $f; done", "foreach ($name in $items)"),
         ("for i in 1 2; do cat $i.txt; done", "foreach ($name in $items)"),
         ("for i in 1 2; do echo $HOME; done", "foreach ($name in $items)"),
+        ("for i in a b; do touch $i; done", "foreach ($name in $items)"),
+        ("for i in a b; do rm -rf $i; done", "foreach ($name in $items)"),
         ("while true; do npm test; done", "while (condition)"),
         ("until curl localhost; do sleep 1; done", "while (condition)"),
     ],
