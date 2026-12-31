@@ -135,6 +135,40 @@ def test_suggestions_include_fixes_from_other_rules():
     )
 
 
+@pytest.mark.parametrize(
+    "command, rule_id, expected",
+    [
+        (
+            "touch a && touch a b",
+            "and-operator",
+            "New-Item -ItemType File a\nNew-Item -ItemType File a, b",
+        ),
+        (
+            "touch a b && touch a",
+            "and-operator",
+            "New-Item -ItemType File a, b\nNew-Item -ItemType File a",
+        ),
+        (
+            'touch a && echo "touch a" && touch a',
+            "and-operator",
+            'New-Item -ItemType File a\necho "touch a"\nNew-Item -ItemType File a',
+        ),
+        (
+            "chmod +x run && chmod +x run.sh && npm start",
+            "and-operator",
+            "npm start",
+        ),
+        (
+            "touch a; \\\n  touch a b",
+            "line-continuation",
+            "New-Item -ItemType File a; New-Item -ItemType File a, b",
+        ),
+    ],
+)
+def test_a_fix_only_goes_into_its_own_command(command, rule_id, expected):
+    assert suggestion(command, rule_id) == expected
+
+
 def test_a_step_without_a_replacement_is_kept_and_explained():
     (result,) = [
         f for f in findings("npm install && sudo -u app npm start") if f.rule_id == "and-operator"
