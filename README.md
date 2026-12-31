@@ -105,6 +105,7 @@ that changed.
 | `chmod-execute` | `chmod +x run.sh` | Not needed |
 | `curl` | `curl -fsSL https://example.com/file` | `curl.exe -fsSL https://example.com/file` |
 | `dev-null` | `npm test 2>/dev/null` | `npm test 2>$null` |
+| `echo-to-file` | `echo "PORT=3000" > .env` | `Set-Content .env "PORT=3000"` |
 | `export` | `export KEY=abc` | `$env:KEY = "abc"` |
 | `git-brace` | `git stash pop stash@{0}` | `git stash pop "stash@{0}"` |
 | `inline-variable` | `PORT=3000 npm start` | `$env:PORT = "3000"`, then `npm start` |
