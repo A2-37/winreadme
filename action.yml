@@ -29,7 +29,9 @@ runs:
         if [ -z "${paths//[[:space:]]/}" ]; then
           python -m winreadme .
         else
-          read -r -a args <<< "$paths"
+          # Read up to the end of the text, not only the first line. At the end, read
+          # returns 1, which is not an error here.
+          read -r -d '' -a args <<< "$paths" || true
           python -m winreadme "${args[@]}"
         fi
     - name: Check the docs
