@@ -8,6 +8,7 @@ _FENCE = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?(`{3,}|~{3,})\s*(.*)$")
 _HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
 _SETEXT = re.compile(r"^ {0,3}(=+|-+)\s*$")
 _IGNORE = re.compile(r"<!--\s*winreadme:\s*ignore\b([\w\s,-]*?)\s*-->", re.IGNORECASE)
+_QUOTE = re.compile(r"^ {0,3}> ?")
 
 
 @dataclass
@@ -35,23 +36,48 @@ def _language(info: str) -> str:
     return match.group(1).lower() if match else ""
 
 
+def _unquote(line: str) -> Tuple[str, bool]:
+    """Remove leading quote markers, and say whether the line was quoted."""
+    quoted = False
+    while True:
+        match = _QUOTE.match(line)
+        if match is None:
+            return line, quoted
+        line = line[match.end() :]
+        quoted = True
+
+
 def parse_blocks(text: str) -> List[Block]:
     blocks: List[Block] = []
     headings: List[Tuple[int, int, str]] = []  # (level, line number, title)
     prose: List[str] = []; last_prose_number = 0  # text lines since the last heading or block
     block: Optional[Block] = None  # the block being read
     fence = ""
+    quoted_block = False  # True when the open block started inside a quote
     waiting: Optional[Block] = None  # a finished block still missing its follow_up
 
-    for number, line in enumerate(text.splitlines(), start=1):
+    lines = text.splitlines()
+    index = 0
+    while index < len(lines):
+        number = index + 1
+        line = lines[index]
+        index += 1
         if block is not None:
+            if quoted_block:
+                line, still_quoted = _unquote(line)
+                if not still_quoted:
+                    # The quote ended, so the block ends even without a closing fence.
+                    waiting, block, quoted_block = block, None, False
+                    index -= 1
+                    continue
             stripped = line.strip()
             if stripped.startswith(fence) and not stripped.strip(fence[0]):
-                waiting, block = block, None
+                waiting, block, quoted_block = block, None, False
             else:
                 block.lines.append((number, line))
             continue
 
+        line, _ = _unquote(line)
         opening = _FENCE.match(line)
         # Text such as ```code``` on one line is not the start of a block.
         if opening and not (opening.group(1)[0] == "`" and "`" in opening.group(2)):
@@ -62,6 +88,7 @@ def parse_blocks(text: str) -> List[Block]:
                     ignored = frozenset(re.findall(r"[\w-]+", directive.group(1)))
                     prose.pop()
             fence = opening.group(1)
+            quoted_block = _unquote(lines[index - 1])[1]
             block = Block(
                 language=_language(opening.group(2)),
                 headings=tuple((at, title) for _, at, title in headings),

@@ -58,3 +58,19 @@ def test_setext_headings_name_the_section():
 def test_thematic_break_is_not_a_heading():
     (block,) = parse_blocks("Some prose.\n\n---\n\n```bash\nls\n```\n")
     assert block.section == ""
+
+def test_block_inside_a_quote():
+    (block,) = parse_blocks("> **Note**\n> ```bash\n> touch a.txt\n> ```\n")
+    assert block.language == "bash"
+    assert block.lines == [(3, "touch a.txt")]
+    assert block.lead_in == "**Note**"
+
+
+def test_quoted_block_ends_when_the_quote_ends():
+    (block,) = parse_blocks("> ```bash\n> touch a.txt\n\necho after\n")
+    assert block.lines == [(2, "touch a.txt")]
+
+
+def test_redirection_inside_an_ordinary_block_is_kept():
+    (block,) = parse_blocks("```bash\necho hi > a.txt\n> not a quote\n```\n")
+    assert block.lines == [(2, "echo hi > a.txt"), (3, "> not a quote")]

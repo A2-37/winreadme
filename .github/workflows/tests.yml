@@ -25,4 +25,4 @@ jobs:
       - run: python -m pip install ".[dev]"
       - run: python -m pytest
       - name: Check our own docs
-        run: winreadme .
+        uses: ./

@@ -41,6 +41,13 @@ winreadme docs
 With no file or folder, it checks the current folder. If your terminal can't find
 `winreadme`, use `python -m winreadme` instead.
 
+Skip a file or a folder with `--exclude`. Use the option more than once to skip
+several paths. `docs/old` and `docs\old` both name the same folder.
+
+```shell
+winreadme . --exclude CHANGELOG.md --exclude docs/old
+```
+
 The exit code is `0` when everything is fine, `1` when it found problems, and `2`
 when it couldn't find a file. That lets automated checks pass or fail on it.
 
@@ -56,7 +63,7 @@ If there are no problems, the output is `[]`. The exit codes stay the same.
 
 ### Run it on every pull request
 
-Save this as `.github/workflows/winreadme.yml`:
+Save this as `.github/workflows/winreadme.yml`. The action works on Ubuntu and Windows. `paths` is optional and defaults to the whole repository.
 
 ```yaml
 name: Windows docs
@@ -68,12 +75,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: roggzy/winreadme@main
         with:
-          python-version: "3.13"
-      - run: python -m pip install https://github.com/roggzy/winreadme/archive/refs/heads/main.zip
-      - run: winreadme .
+          paths: README.md docs
 ```
+
+### Run it before each commit
+
+[pre-commit](https://pre-commit.com) can run the check on Markdown files. Add this
+to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/roggzy/winreadme
+    rev: main
+    hooks:
+      - id: winreadme
+```
+
+Then run `pre-commit install`. After that, each commit checks the Markdown files
+that changed.
 
 ## What it finds
 
@@ -82,14 +103,20 @@ jobs:
 | `activate-venv` | `source venv/bin/activate` | `venv\Scripts\Activate.ps1` |
 | `and-operator` | `npm install && npm start` | One command per line |
 | `chmod-execute` | `chmod +x run.sh` | Not needed |
+| `curl` | `curl -fsSL https://example.com/file` | `curl.exe -fsSL https://example.com/file` |
 | `dev-null` | `npm test 2>/dev/null` | `npm test 2>$null` |
 | `export` | `export KEY=abc` | `$env:KEY = "abc"` |
+| `git-brace` | `git stash pop stash@{0}` | `git stash pop "stash@{0}"` |
 | `inline-variable` | `PORT=3000 npm start` | `$env:PORT = "3000"`, then `npm start` |
+| `input-redirect` | `mysql app < schema.sql` | `Get-Content schema.sql \| mysql app` |
 | `line-continuation` | A line ending in `\` | One long line |
+| `mkdir-braces` | `mkdir -p src/{api,web}` | `mkdir src/api, src/web` |
 | `mkdir-several` | `mkdir -p logs data` | `mkdir logs, data` |
+| `open` | `open http://localhost:3000` | `Start-Process http://localhost:3000` |
 | `rm-force` | `rm -rf dist` | `Remove-Item -Recurse -Force dist` |
 | `sudo` | `sudo npm install -g app` | PowerShell opened as administrator |
 | `touch` | `touch .env` | `New-Item -ItemType File .env` |
+| `trailing-ampersand` | `npm start &` | Open a second window |
 
 The target is Windows PowerShell 5.1, because it comes with Windows. The newer
 PowerShell 7 has to be installed separately. It accepts `&&`, but most of the other
@@ -117,7 +144,7 @@ you name.
 
 - It reads fenced code blocks (the ones between ` ``` ` marks) in Markdown files. It
   doesn't read other formats yet.
-- It knows ten common problems, not all of them. A clean report doesn't promise that
+- It knows some common problems, not all of them. A clean report doesn't promise that
   every command works on Windows.
 - Suggestions are a starting point. Try them before you publish them.
 
