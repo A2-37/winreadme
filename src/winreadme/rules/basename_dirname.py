@@ -20,6 +20,15 @@ def check(command):
                 note=f'Split-Path -Leaf {args[0]} keeps the "{args[1]}" ending; '
                 "remove it as a separate step",
             )
+        elif name == "dirname" and len(args) == 1 and not any(
+            sep in args[0].rstrip("/\\") for sep in "/\\"
+        ):
+            # dirname guide.md prints "." but Split-Path guide.md prints nothing.
+            yield Match(
+                segment,
+                note=f'dirname {args[0]} prints "." in the shell, but '
+                f"Split-Path {args[0]} prints nothing, so there is no direct match",
+            )
         elif len(args) == 1:
             suggestion = (
                 f"Split-Path -Leaf {args[0]}" if name == "basename" else f"Split-Path {args[0]}"

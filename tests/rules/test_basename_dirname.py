@@ -33,3 +33,11 @@ def test_basename_with_suffix_gets_only_a_note():
 def test_leaves_alone(command):
     assert suggestions("basename-dirname", command) == []
     assert notes("basename-dirname", command) == []
+
+
+def test_dirname_bare_filename_gets_only_a_note():
+    assert suggestions("basename-dirname", "dirname guide.md") == [""]
+    assert notes("basename-dirname", "dirname guide.md") == [
+        'dirname guide.md prints "." in the shell, but '
+        "Split-Path guide.md prints nothing, so there is no direct match"
+    ]
