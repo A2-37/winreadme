@@ -87,6 +87,7 @@ jobs:
 | `inline-variable` | `PORT=3000 npm start` | `$env:PORT = "3000"`, then `npm start` |
 | `input-redirect` | `mysql app < schema.sql` | `Get-Content schema.sql \| mysql app` |
 | `line-continuation` | A line ending in `\` | One long line |
+| `mkdir-braces` | `mkdir -p src/{api,web}` | `mkdir src/api, src/web` |
 | `mkdir-several` | `mkdir -p logs data` | `mkdir logs, data` |
 | `open` | `open http://localhost:3000` | `Start-Process http://localhost:3000` |
 | `rm-force` | `rm -rf dist` | `Remove-Item -Recurse -Force dist` |
