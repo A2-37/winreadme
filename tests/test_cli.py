@@ -3,6 +3,7 @@
 import codecs
 import io
 import json
+from pathlib import Path
 
 import pytest
 
@@ -115,8 +116,8 @@ def test_deduplicates_documents_and_preserves_order(tmp_path, capsys, monkeypatc
     assert main([second, "docs", first]) == 1
 
     output = capsys.readouterr().out
-    first_display = first.replace("/", "\\")
-    second_display = second.replace("/", "\\")
+    first_display = str(Path(first))
+    second_display = str(Path(second))
     assert output.count(f"{first_display}:2  ") == 1
     assert output.count(f"{second_display}:2  ") == 1
     assert output.index(f"{second_display}:2") < output.index(f"{first_display}:2")
