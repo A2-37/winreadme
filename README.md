@@ -48,6 +48,13 @@ several paths. `docs/old` and `docs\old` both name the same folder.
 winreadme . --exclude CHANGELOG.md --exclude docs/old
 ```
 
+Use `-` to check text that another command sends, such as a file you haven't saved
+yet. Reports then show `<stdin>` instead of a file name.
+
+```shell
+Get-Content README.md | winreadme -
+```
+
 The exit code is `0` when everything is fine, `1` when it found problems, and `2`
 when it couldn't find a file. That lets automated checks pass or fail on it.
 
@@ -102,22 +109,29 @@ that changed.
 |---|---|---|
 | `activate-venv` | `source venv/bin/activate` | `venv\Scripts\Activate.ps1` |
 | `and-operator` | `npm install && npm start` | One command per line |
+| `backticks` | ``echo `whoami` `` | `echo $(whoami)` |
 | `basename-dirname` | `basename docs/guide.md` | `Split-Path -Leaf docs/guide.md` |
 | `chmod-execute` | `chmod +x run.sh` | Not needed |
 | `curl` | `curl -fsSL https://example.com/file` | `curl.exe -fsSL https://example.com/file` |
 | `dev-null` | `npm test 2>/dev/null` | `npm test 2>$null` |
+| `echo-to-file` | `echo "PORT=3000" > .env` | `Set-Content .env "PORT=3000"` |
 | `export` | `export KEY=abc` | `$env:KEY = "abc"` |
 | `git-brace` | `git stash pop stash@{0}` | `git stash pop "stash@{0}"` |
 | `inline-variable` | `PORT=3000 npm start` | `$env:PORT = "3000"`, then `npm start` |
 | `input-redirect` | `mysql app < schema.sql` | `Get-Content schema.sql \| mysql app` |
+| `json-quotes` | `curl.exe -d '{"a":1}' localhost` | `curl.exe -d '{\"a\":1}' localhost` |
 | `line-continuation` | A line ending in `\` | One long line |
 | `mkdir-braces` | `mkdir -p src/{api,web}` | `mkdir src/api, src/web` |
 | `mkdir-several` | `mkdir -p logs data` | `mkdir logs, data` |
 | `open` | `open http://localhost:3000` | `Start-Process http://localhost:3000` |
+| `realpath` | `realpath notes.txt` | `(Resolve-Path notes.txt).Path` |
 | `rm-force` | `rm -rf dist` | `Remove-Item -Recurse -Force dist` |
+| `set-variable` | `VERSION=1.2.3` | `$env:VERSION = "1.2.3"` |
 | `sudo` | `sudo npm install -g app` | PowerShell opened as administrator |
+| `tilde-path` | `python ~/tools/setup.py` | `python $HOME/tools/setup.py` |
 | `touch` | `touch .env` | `New-Item -ItemType File .env` |
 | `trailing-ampersand` | `npm start &` | Open a second window |
+| `wildcard` | `python check.py *.txt` | `python check.py (Get-ChildItem *.txt -Name)` |
 
 The target is Windows PowerShell 5.1, because it comes with Windows. The newer
 PowerShell 7 has to be installed separately. It accepts `&&`, but most of the other
