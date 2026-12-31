@@ -103,6 +103,7 @@ that changed.
 | `activate-venv` | `source venv/bin/activate` | `venv\Scripts\Activate.ps1` |
 | `and-operator` | `npm install && npm start` | One command per line |
 | `chmod-execute` | `chmod +x run.sh` | Not needed |
+| `curl` | `curl -fsSL https://example.com/file` | `curl.exe -fsSL https://example.com/file` |
 | `dev-null` | `npm test 2>/dev/null` | `npm test 2>$null` |
 | `export` | `export KEY=abc` | `$env:KEY = "abc"` |
 | `git-brace` | `git stash pop stash@{0}` | `git stash pop "stash@{0}"` |
