@@ -1,6 +1,7 @@
 """The command people run."""
 
 import codecs
+import io
 import json
 
 import pytest
@@ -124,6 +125,33 @@ def test_exclude_accepts_windows_separators(tmp_path, capsys, monkeypatch):
     write(tmp_path, "docs/old/guide.md", "```bash\ntouch b\n```\n")
     assert main([".", "--exclude", "docs\\old"]) == 0
     assert "No Windows problems found in 1 file." in capsys.readouterr().out
+
+
+def send(monkeypatch, data):
+    monkeypatch.setattr("sys.stdin", io.TextIOWrapper(io.BytesIO(data)))
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16"])
+def test_reads_from_another_command(monkeypatch, capsys, encoding):
+    send(monkeypatch, "# Caf\u00e9\n\n```bash\nexport KEY=abc\n```\n".encode(encoding))
+    assert main(["-"]) == 1
+    output = capsys.readouterr().out
+    assert output.startswith("<stdin>:4  ")
+    assert "Found 1 problem in 1 file." in output
+
+
+def test_reads_from_another_command_as_json(monkeypatch, capsys):
+    send(monkeypatch, b"```bash\nexport KEY=abc\n```\n")
+    assert main(["-", "--format", "json"]) == 1
+    (report,) = json.loads(capsys.readouterr().out)
+    assert (report["path"], report["line"]) == ("<stdin>", 2)
+
+
+def test_reads_files_and_another_command(tmp_path, monkeypatch, capsys):
+    (tmp_path / "a.md").write_text("Hello\n")
+    send(monkeypatch, b"Nothing to type here.\n")
+    assert main([str(tmp_path), "-"]) == 0
+    assert "No Windows problems found in 2 files." in capsys.readouterr().out
 
 
 def test_missing_path(tmp_path, capsys):
