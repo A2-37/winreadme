@@ -33,6 +33,7 @@ def run(command, folder):
     return subprocess.run(
         # PCs may block scripts by default. That setting is not what we test here.
         [POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script],
+        check=False,  # The original command is expected to fail.
         cwd=folder,
         env=clean_environment(),
         capture_output=True,
@@ -61,6 +62,7 @@ def run(command, folder):
         ("realpath", "realpath old.txt", "", "old.txt"),
         ("realpath", "readlink -f old.txt", "", "old.txt"),
         ("input-redirect", "findstr hello < names.txt", "", "hello"),
+        ("activate-venv", 'source "my env/bin/activate"', "", "activated"),
         ("activate-venv", "source venv/bin/activate", "", "activated"),
     ],
 )
@@ -69,9 +71,10 @@ def test_suggestion_works_where_the_original_fails(tmp_path, rule_id, command, p
     (tmp_path / "old2").mkdir()
     (tmp_path / "old.txt").touch()
     (tmp_path / "names.txt").write_text("hello\n")
-    scripts = tmp_path / "venv" / "Scripts"
-    scripts.mkdir(parents=True)
-    (scripts / "Activate.ps1").write_text("'activated'\n")
+    for folder in ("venv", "my env"):
+        scripts = tmp_path / folder / "Scripts"
+        scripts.mkdir(parents=True)
+        (scripts / "Activate.ps1").write_text("'activated'\n")
 
     assert run(command, tmp_path).returncode != 0
 
