@@ -115,6 +115,7 @@ that changed.
 | `open` | `open http://localhost:3000` | `Start-Process http://localhost:3000` |
 | `rm-force` | `rm -rf dist` | `Remove-Item -Recurse -Force dist` |
 | `sudo` | `sudo npm install -g app` | PowerShell opened as administrator |
+| `tilde-path` | `python ~/tools/setup.py` | `python $HOME/tools/setup.py` |
 | `touch` | `touch .env` | `New-Item -ItemType File .env` |
 | `trailing-ampersand` | `npm start &` | Open a second window |
 
