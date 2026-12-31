@@ -64,3 +64,49 @@ def test_quoted_block_ends_when_the_quote_ends():
 def test_redirection_inside_an_ordinary_block_is_kept():
     (block,) = parse_blocks("```bash\necho hi > a.txt\n> not a quote\n```\n")
     assert block.lines == [(2, "echo hi > a.txt"), (3, "> not a quote")]
+
+
+def test_html_pre_reports_command_on_original_line():
+    from winreadme.checker import check_text
+
+    text = '# Setup\n\n<pre><code class="language-bash">touch a.txt</code></pre>'
+    (finding,) = check_text(text)
+    assert finding.line == 3
+    assert finding.found == "touch a.txt"
+
+
+def test_multiline_pre_preserves_context_and_decodes_entities():
+    text = (
+        "# Setup\nRun this:\n<!-- winreadme: ignore touch -->\n"
+        "<pre>\n<code class='highlight language-SH'>\n"
+        "cd app &amp;&amp; touch a.txt\n</code>\n</pre>\nNext step"
+    )
+    (block,) = parse_blocks(text)
+    assert block.language == "sh"
+    assert block.lines == [(6, "cd app && touch a.txt")]
+    assert block.headings == ((1, "Setup"),)
+    assert block.ignores("touch")
+    assert (block.lead_in, block.follow_up) == ("Run this:", "Next step")
+
+
+def test_pre_inside_fence_is_literal():
+    example = "<pre>touch a &amp;&amp; touch b</pre>"
+    (block,) = parse_blocks(f"```html\n{example}\n```")
+    assert block.language == "html"
+    assert block.lines == [(2, example)]
+
+
+def test_plain_quoted_pre_ends_before_next_block():
+    first, second = parse_blocks("> <PRE>touch a</PRE>\n```sh\nls\n```")
+    assert first.lines == [(1, "touch a")]
+    assert second.lines == [(3, "ls")]
+
+
+@pytest.mark.parametrize("tag", ["pre", "code"])
+def test_non_shell_html_is_not_checked(tag):
+    from winreadme.checker import check_text
+
+    example = f'<{tag} class="language-python">touch a.txt</{tag}>'
+    if tag == "code":
+        example = f"<pre>{example}</pre>"
+    assert check_text(example) == []
