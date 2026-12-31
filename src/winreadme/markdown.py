@@ -58,6 +58,11 @@ def parse_blocks(text: str) -> List[Block]:
 
     lines = text.splitlines()
     index = 0
+    if lines and lines[0].strip() == "---":
+        for closing in range(1, len(lines)):
+            if lines[closing].strip() in ("---", "..."):
+                index = closing + 1
+                break
     while index < len(lines):
         number = index + 1
         line = lines[index]
