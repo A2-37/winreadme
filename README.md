@@ -124,6 +124,7 @@ that changed.
 | `sudo` | `sudo npm install -g app` | PowerShell opened as administrator |
 | `touch` | `touch .env` | `New-Item -ItemType File .env` |
 | `trailing-ampersand` | `npm start &` | Open a second window |
+| `wildcard` | `python check.py *.txt` | `python check.py (Get-ChildItem *.txt -Name)` |
 
 The target is Windows PowerShell 5.1, because it comes with Windows. The newer
 PowerShell 7 has to be installed separately. It accepts `&&`, but most of the other
