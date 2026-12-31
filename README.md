@@ -117,7 +117,7 @@ you name.
 
 - It reads fenced code blocks (the ones between ` ``` ` marks) in Markdown files. It
   doesn't read other formats yet.
-- It knows ten common problems, not all of them. A clean report doesn't promise that
+- It knows some common problems, not all of them. A clean report doesn't promise that
   every command works on Windows.
 - Suggestions are a starting point. Try them before you publish them.
 
