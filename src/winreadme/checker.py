@@ -1,17 +1,18 @@
 """Decide which code blocks to check, and run the rules on them."""
 
 from dataclasses import dataclass
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 from .labels import is_unix_only, is_windows_only, mentions_windows
 from .markdown import Block, parse_blocks
 from .powershell import read_assignment
 from .rules import Match, Rule, load_rules
-from .shell import Command, read_commands, split_comment, split_words
+from .shell import Command, read_commands, replace_commands, split_comment, split_words
 
 SHELL_LANGUAGES = {
-    "bash", "sh", "shell", "zsh", "console", "terminal",
-    "shell-session", "shellsession", "sh-session", "bash-session",
+    "bash", "sh", "shell", "zsh", "fish", "ksh", "console", "terminal",
+    "shell-session", "shellsession", "shell-script", "shellscript",
+    "sh-session", "bash-session",
 }  # fmt: skip
 WINDOWS_LANGUAGES = {"powershell", "ps", "ps1", "pwsh", "posh", "bat", "batch", "cmd", "dos"}
 
@@ -50,7 +51,7 @@ def check_text(text: str, path: str = "README.md") -> List[Finding]:
         if _is_for_unix(block) or _has_windows_version(block, blocks):
             continue
         commands = read_commands(block)
-        if not _is_shell(block, commands):
+        if not _is_shell(block, commands) or _lists_settings(block, commands):
             continue
         for command in commands:
             if command.unix_only or _uses_unix_only_command(command):
@@ -62,6 +63,7 @@ def check_text(text: str, path: str = "README.md") -> List[Finding]:
                 for match in rule.check(command)
             ]
             for rule, match in matches:
+                suggestion, note = _complete(rule, match, matches)
                 findings.append(
                     Finding(
                         path=path,
@@ -69,26 +71,34 @@ def check_text(text: str, path: str = "README.md") -> List[Finding]:
                         rule_id=rule.id,
                         message=rule.message,
                         found=match.found,
-                        suggestion=_complete(rule, match, matches),
-                        note=match.note,
+                        suggestion=suggestion,
+                        note=note,
                     )
                 )
     return findings
 
 
-def _complete(rule: Rule, match: Match, matches: List[Tuple[Rule, Match]]) -> str:
+def _complete(rule: Rule, match: Match, matches: List[Tuple[Rule, Match]]) -> Tuple[str, str]:
     """Include the other rules' fixes when a suggestion covers the whole command.
 
     Otherwise "a && source venv/bin/activate" would be split into two lines,
-    with the second one still broken.
+    with the second one still broken. A step without a replacement stays in the
+    suggestion, and the note says that it needs a change too.
     """
-    suggestion = match.suggestion
+    suggestion, note = match.suggestion, match.note
     if rule.whole_command:
+        fixes: Dict[str, str] = {}
         for other_rule, other in matches:
-            if not other_rule.whole_command:
-                suggestion = suggestion.replace(other.found, other.suggestion)
+            if other_rule.whole_command:
+                continue
+            if other.suggestion or other.skip:
+                fixes.setdefault(other.found, other.suggestion)
+            elif other.found in suggestion and other.found not in fixes:
+                advice = f'Change "{other.found}" too, see {other_rule.id}'
+                note = f"{note}\n{advice}" if note else advice
+        suggestion = replace_commands(suggestion, fixes)
         suggestion = "\n".join(line for line in suggestion.splitlines() if line.strip())
-    return suggestion
+    return suggestion, note
 
 
 def _is_shell(block: Block, commands: List[Command]) -> bool:
@@ -101,6 +111,13 @@ def _is_shell(block: Block, commands: List[Command]) -> bool:
         return False
     starts_with_variable = len(words) > 1 and words[1] != "=" and read_assignment(words[0])
     return words[0] in COMMON_COMMANDS or bool(starts_with_variable)
+
+
+def _lists_settings(block: Block, commands: List[Command]) -> bool:
+    """Recognize the contents of a .env file, which nobody types into a terminal."""
+    if not all(read_assignment(word) for c in commands for word in split_words(c.text)):
+        return False
+    return len(commands) > 1 or ".env" in block.lead_in
 
 
 def _is_for_unix(block: Block) -> bool:

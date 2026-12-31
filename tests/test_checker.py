@@ -21,6 +21,25 @@ def test_skips_other_languages(language):
     assert findings("export KEY=abc", language) == []
 
 
+@pytest.mark.parametrize("language", ["fish", "ksh"])
+def test_checks_blocks_for_less_common_shells(language):
+    assert [f.rule_id for f in findings("touch a.txt", language)] == ["touch"]
+
+
+@pytest.mark.parametrize("language", ["shell-script", "shellscript"])
+def test_checks_shell_script_blocks(language):
+    assert len(findings("export KEY=abc", language)) == 1
+
+
+@pytest.mark.parametrize("language", ["shell-script", "shellscript"])
+def test_skips_shebang_files(language):
+    assert findings("#!/bin/bash\nexport KEY=abc", language) == []
+
+
+def test_setting_a_variable_in_fish_is_not_reported():
+    assert findings("set -x KEY abc\nset -gx PATH ~/bin $PATH", "fish") == []
+
+
 def test_skips_unlabelled_block_that_is_not_shell():
     assert count("```\nif (a && b) { run(); }\n```\n") == 0
     assert count("```\nname = 1 && 2\n```\n") == 0
@@ -124,6 +143,54 @@ def test_suggestions_include_fixes_from_other_rules():
         suggestion("PORT=1 npm start \\\n  --open", "line-continuation")
         == '$env:PORT = "1"\nnpm start --open'
     )
+
+
+@pytest.mark.parametrize(
+    "command, rule_id, expected",
+    [
+        (
+            "touch a && touch a b",
+            "and-operator",
+            "New-Item -ItemType File a\nNew-Item -ItemType File a, b",
+        ),
+        (
+            "touch a b && touch a",
+            "and-operator",
+            "New-Item -ItemType File a, b\nNew-Item -ItemType File a",
+        ),
+        (
+            'touch a && echo "touch a" && touch a',
+            "and-operator",
+            'New-Item -ItemType File a\necho "touch a"\nNew-Item -ItemType File a',
+        ),
+        (
+            "chmod +x run && chmod +x run.sh && npm start",
+            "and-operator",
+            "npm start",
+        ),
+        (
+            "touch a; \\\n  touch a b",
+            "line-continuation",
+            "New-Item -ItemType File a; New-Item -ItemType File a, b",
+        ),
+    ],
+)
+def test_a_fix_only_goes_into_its_own_command(command, rule_id, expected):
+    assert suggestion(command, rule_id) == expected
+
+
+def test_a_step_without_a_replacement_is_kept_and_explained():
+    (result,) = [
+        f for f in findings("npm install && sudo -u app npm start") if f.rule_id == "and-operator"
+    ]
+    assert result.suggestion == "npm install\nsudo -u app npm start"
+    assert result.note.splitlines()[-1] == 'Change "sudo -u app npm start" too, see sudo'
+
+    (result,) = [
+        f for f in findings("chmod +x run.sh && npm start") if f.rule_id == "and-operator"
+    ]
+    assert result.suggestion == "npm start"
+    assert "too, see" not in result.note
 
 
 def test_one_report_when_a_continued_command_is_split():

@@ -49,6 +49,12 @@ def find_documents(path: Path, excludes: Optional[List[str]] = None) -> List[Pat
     return documents
 
 
+def read_text(data: bytes) -> str:
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return data.decode("utf-16", errors="replace")
+    return data.decode("utf-8-sig", errors="replace")
+
+
 def format_finding(finding: Finding) -> str:
     def indent(label: str, text: str) -> str:
         first, *rest = text.splitlines() or [""]
@@ -71,7 +77,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         prog="winreadme",
         description="Find README commands that break in Windows PowerShell.",
     )
-    parser.add_argument("paths", nargs="*", default=["."], help="Markdown files or folders")
+    parser.add_argument("paths", nargs="*", default=["."], help="Markdown files or folders, or - to read from another command")
     parser.add_argument(
         "--format", choices=["text", "json"], default="text", help="report format (default: text)"
     )
@@ -96,24 +102,30 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     documents: List[Path] = []
+    seen_documents = set()
     for name in options.paths:
+        if name == "-":
+            continue
         path = Path(name)
         if not path.exists():
             print(f"winreadme: can't find {name}", file=sys.stderr)
             return 2
-        documents += find_documents(path, options.exclude)
-    if not documents:
+        for document in find_documents(path, options.exclude):
+            resolved = document.resolve()
+            if resolved in seen_documents:
+                continue
+            seen_documents.add(resolved)
+            documents.append(document)
+    from_command = "-" in options.paths
+    if not documents and not from_command:
         print("winreadme: no Markdown files found", file=sys.stderr)
         return 2
 
     findings: List[Finding] = []
     for document in documents:
-        data = document.read_bytes()
-        if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
-            text = data.decode("utf-16", errors="replace")
-        else:
-            text = data.decode("utf-8-sig", errors="replace")
-        findings += check_text(text, str(document))
+        findings += check_text(read_text(document.read_bytes()), str(document))
+    if from_command:
+        findings += check_text(read_text(sys.stdin.buffer.read()), "<stdin>")
 
     if options.format == "json":
         print(json.dumps([asdict(finding) for finding in findings]))
@@ -121,7 +133,8 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     for finding in findings:
         print(format_finding(finding) + "\n")
-    files = f"{len(documents)} file" + ("" if len(documents) == 1 else "s")
+    checked = len(documents) + from_command
+    files = f"{checked} file" + ("" if checked == 1 else "s")
     if findings:
         problems = f"{len(findings)} problem" + ("" if len(findings) == 1 else "s")
         print(f"Found {problems} in {files}.")
